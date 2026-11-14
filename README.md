@@ -3,7 +3,7 @@
 **Student:** Vraj Patel (vrpatel42)  
 **Course:** CSC 4200 — Fall 2026  
 **Language:** Python  
-**Submitted commit:** `git rev-parse HEAD` (replace with the actual SHA before submitting)
+**Submitted commit:** 5acfd3d12941c59b136ee6eb890264f1eda67241
 
 ## Build and run
 
