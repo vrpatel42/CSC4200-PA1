@@ -26,3 +26,4 @@ downloads/
 *.key
 *.pem
 .env
+testroot/
