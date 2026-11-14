@@ -17,6 +17,7 @@ the PA1 brief.
 """
 
 
+import socket
 class ConnectionClosed(Exception):
     """The peer closed the stream.
 
@@ -33,31 +34,63 @@ class ConnectionClosed(Exception):
 def listen(bind_addr, port):
     """Start accepting sessions on bind_addr:port; return a listener.
     Remember SO_REUSEADDR (Specification, Section 9)."""
-    raise NotImplementedError
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        listener.bind((bind_addr, port))
+        listener.listen()
+        return listener
+    except Exception:
+        listener.close()
+        raise
 
 
 def accept(listener):
     """Wait for the next session; return (conn, peer_address)."""
-    raise NotImplementedError
+    return listener.accept()
 
 
 def connect(host, port):
     """Open a session to host:port; return conn."""
-    raise NotImplementedError
+    return socket.create_connection((host, port))
 
 
 def send_all(conn, data):
     """Send every byte of `data`, or raise an exception."""
-    raise NotImplementedError
+    conn.sendall(data)
 
 
 def recv_exact(conn, n):
     """Return exactly n bytes. Raise ConnectionClosed(clean=...) if the stream ends."""
-    raise NotImplementedError
+    received = bytearray()
+    while len(received) < n:
+        remaining = n - len(received)
+        chunk = conn.recv(remaining)
+        if not chunk:
+            raise ConnectionClosed(clean=(len(received) == 0))
+        received.extend(chunk)
+    return bytes(received)
 
 
 def close(conn):
     """Close the session gracefully: shut down your sending side, read and
     discard whatever is still arriving until end-of-stream (or about a second
     passes), then close. Specification, Section 8.2 explains why."""
-    raise NotImplementedError
+    try:
+        conn.shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
+
+    try:
+        conn.settimeout(1.0)
+        while True:
+            try:
+                if not conn.recv(4096):
+                    break
+            except socket.timeout:
+                break
+            except OSError:
+                break
+    finally:
+        conn.close()
+
